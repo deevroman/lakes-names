@@ -5,7 +5,8 @@
 --
 -- `osmium` reconstructs way and multipolygon geometries from the OSM PBF. The
 -- geometry itself is intentionally omitted from the output; longitude and
--- latitude are a point on its surface, and area_m2 is geodesic area for polygons.
+-- latitude are a point on its surface, bbox is its extent in degrees, and
+-- area_m2 is geodesic area for polygons.
 
 INSTALL spatial;
 INSTALL osmium FROM community;
@@ -29,6 +30,12 @@ COPY (
     tags['salt'] AS salt,
     ST_X(ST_PointOnSurface(geometry)) AS longitude,
     ST_Y(ST_PointOnSurface(geometry)) AS latitude,
+    struct_pack(
+      min_lon := ST_XMin(geometry),
+      min_lat := ST_YMin(geometry),
+      max_lon := ST_XMax(geometry),
+      max_lat := ST_YMax(geometry)
+    ) AS bbox,
     CASE WHEN kind = 'area' THEN CAST(ROUND(ST_Area_Spheroid(geometry)) AS BIGINT) END AS area_m2,
     tags['description'] AS description,
     tags['note'] AS note,
